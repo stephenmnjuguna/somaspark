@@ -27,6 +27,34 @@ function Choices({ legend, name, options, prefix = "", multiple = false }: {
   );
 }
 
+function Representation({ activity }: { activity: Activity }) {
+  if (activity.id === "explore") {
+    return (
+      <div className={s.numberLine} aria-hidden="true">
+        {activity.numbers.map((n) => (
+          <span key={n} className={s.numberTick}>{n}</span>
+        ))}
+        <span className={`${s.numberTick} ${s.numberTickAsk}`}>?</span>
+      </div>
+    );
+  }
+  if (activity.id === "build") {
+    const [a, b] = activity.operations.map(describeOperation);
+    return (
+      <div className={s.machine} aria-hidden="true">
+        <span className={s.machineBox}>{activity.start}</span>
+        <span className={s.machineArrow}>→</span>
+        <span className={s.machineBox}>{a}</span>
+        <span className={s.machineArrow}>→</span>
+        <span className={s.machineBox}>{b}</span>
+        <span className={s.machineArrow}>→</span>
+        <span className={`${s.machineBox} ${s.machineTarget}`}>{activity.target}</span>
+      </div>
+    );
+  }
+  return null;
+}
+
 function ActivityControls({ activity }: { activity: Activity }) {
   switch (activity.id) {
     case "discover":
@@ -105,6 +133,7 @@ export default function ActivityExperiment({ activity, hintPolicy = "always" }: 
 
   return (
     <form className={s.experiment} aria-describedby={`${activity.id}-instruction`} onSubmit={submit} onReset={() => { setFeedback(null); setHintsShown(0); setAttemptedOnce(false); }} onChange={() => setFeedback(null)}>
+      <Representation activity={activity} />
       <ActivityControls activity={activity} />
       <div className={s.actions}>
         <button className={s.button} type="submit">

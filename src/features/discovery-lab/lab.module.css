@@ -176,3 +176,10 @@
 .mediaTranscript { width: 100%; }
 .mediaTranscript summary { display: list-item; width: fit-content; min-height: 44px; padding-block: .55rem; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; font-weight: 650; }
 .mediaTranscript p { margin-top: .5rem; }
+.numberLine { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-top: .75rem; }
+.numberTick { display: grid; place-items: center; min-width: 2.5rem; min-height: 2.5rem; padding: .25rem .5rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--wash); font-weight: 700; }
+.numberTickAsk { border-style: dashed; border-color: var(--edge); background: transparent; }
+.machine { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .75rem; }
+.machineBox { padding: .45rem .7rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--wash); font-weight: 650; }
+.machineTarget { border-color: var(--edge); color: var(--ink); }
+.machineArrow { color: var(--edge); font-weight: 700; }

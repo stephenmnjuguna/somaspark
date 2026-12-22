@@ -30,6 +30,46 @@ describe("Discovery Lab evaluation", () => {
   });
 });
 
+describe("misconception-targeted feedback", () => {
+  it("names the finished-sequence misconception for Square and the second-of-pair misconception for Triangle", () => {
+    const square = checkShape(discover, "Square");
+    expect(square.correct).toBe(false);
+    expect(square.message).toMatch(/pair that repeats/i);
+    const triangle = checkShape(discover, "Triangle");
+    expect(triangle.correct).toBe(false);
+    expect(triangle.message).toMatch(/second shape of the pair/i);
+  });
+
+  it("names the order misconception for the wrong instruction order", () => {
+    const wrong = runSequence(build, 1);
+    expect(wrong.correct).toBe(false);
+    expect(wrong.message).toContain("2 × 2 = 4. 4 + 3 = 7.");
+    expect(wrong.message).toMatch(/order matters/i);
+  });
+
+  it("names the coverage misconception for an incomplete basket", () => {
+    const incomplete = testExamples(create, ["Small red apple", "Large red apple"]);
+    expect(incomplete.correct).toBe(false);
+    expect(incomplete.message).toMatch(/same colour/i);
+    expect(incomplete.message).toMatch(/missing colour: green, yellow/i);
+  });
+
+  it("leaves the correct-answer branches unchanged", () => {
+    expect(checkShape(discover, "Circle").message).toBe(
+      "The pair repeats: circle, then triangle. A circle starts the next pair.",
+    );
+    expect(checkNumber(explore, 10, 2).message).toBe(
+      "Add 2 each time. From 8, one more jump of 2 lands on 10.",
+    );
+    expect(runSequence(build, 0).message).toBe(
+      "2 + 3 = 5. 5 × 2 = 10. You reached the target. The second instruction uses the result of the first. Swap them to see what changes.",
+    );
+    expect(testExamples(create, ["Green apple", "Yellow apple", "Small red apple"]).message).toBe(
+      "Every test apple matched. Your basket covered each test colour. A second red apple alone would still leave other colours out.",
+    );
+  });
+});
+
 describe("activity controls and feedback", () => {
   const scenarios = [
     { activity: discover, wrong: ["Triangle"], right: ["Circle"], submit: "Check answer", success: /starts the next pair/i },

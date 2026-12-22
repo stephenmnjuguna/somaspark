@@ -2,9 +2,16 @@ import type { ExampleActivity, Feedback, NumberActivity, Operation, SequenceActi
 
 export function checkShape(activity: ShapeActivity, choice: string): Feedback {
   const [first, second] = activity.pattern;
-  return choice === first
-    ? { correct: true, message: `The pair repeats: ${first.toLowerCase()}, then ${second.toLowerCase()}. A ${first.toLowerCase()} starts the next pair.` }
-    : { correct: false, message: "Trace the first two shapes, then the next two. Which shape starts each pair?" };
+  if (choice === first) {
+    return { correct: true, message: `The pair repeats: ${first.toLowerCase()}, then ${second.toLowerCase()}. A ${first.toLowerCase()} starts the next pair.` };
+  }
+  if (choice === "Square") {
+    return { correct: false, message: "A square hasn't appeared yet. The four shapes are a pair that repeats, not a finished list. Look at the first two shapes again: which one starts the pair?" };
+  }
+  if (choice === second) {
+    return { correct: false, message: `A ${second.toLowerCase()} is the second shape of the pair. The pattern starts again after it, so the next shape is the one that begins each pair.` };
+  }
+  return { correct: false, message: "Trace the first two shapes, then the next two. Which shape starts each pair?" };
 }
 
 export function checkNumber(activity: NumberActivity, choice: number, step: number): Feedback {
@@ -34,7 +41,7 @@ export function runSequence(activity: SequenceActivity, first: 0 | 1): Feedback 
   const correct = value === activity.target;
   const explanation = correct
     ? "You reached the target. The second instruction uses the result of the first. Swap them to see what changes."
-    : "The second instruction used a different starting value. Try swapping the instructions to reach the target.";
+    : "The second instruction used a different starting value. Order matters: multiplying before adding gives a different result. Try swapping the instructions to reach the target.";
   return { correct, message: `${steps.join(" ")} ${explanation}` };
 }
 
@@ -43,7 +50,11 @@ export function testExamples(activity: ExampleActivity, selected: readonly strin
   const missing = activity.testApples.filter(colour => !colours.has(colour));
   if (missing.length) {
     const matched = activity.testApples.length - missing.length;
-    return { correct: false, message: `${matched} of ${activity.testApples.length} test apples matched. Try adding an example for each missing colour: ${missing.join(", ")}.` };
+    const redundant = selected.length > colours.size;
+    const hint = redundant
+      ? "More examples of the same colour don't help: a rule can only recognise colours your basket covers. "
+      : "";
+    return { correct: false, message: `${matched} of ${activity.testApples.length} test apples matched. ${hint}Try adding an example for each missing colour: ${missing.join(", ")}.` };
   }
   return { correct: true, message: "Every test apple matched. Your basket covered each test colour. A second red apple alone would still leave other colours out." };
 }
