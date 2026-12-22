@@ -12,8 +12,11 @@ The App Router homepage in `src/app/(public)/page.tsx` renders navigation, learn
 | `content/activities.ts` | The four authored activities, materials, instructions and prompts |
 | `lib/evaluate.ts` | Pure checks for a repeating pair, an arithmetic progression, ordered operations and example coverage |
 | `components/ActivityExperiment.tsx` | The client boundary for one activity. Native form inputs, per-kind controls and a shared submit/reset and live-feedback area |
-| `components/PatternBoard.tsx`, `lab.module.css` | Original decorative geometry and locally scoped responsive presentation |
-| `src/components/public/DiscoveryLabPreview.tsx` | Server-rendered preview cards for the four stations; links only, holds no lab state |
+| `components/DiscoveryLabPlayer.tsx` | Client tab/hover/lock player: hover previews, click or tap locks, hash selects, keyboard focus only on arrows |
+| `components/MediaSlot.tsx` | Client click-to-play slot: poster, 44px Play button, native video/audio with captions, transcript, no autoplay |
+| `guardrails/schema.ts`, `guardrails/storage.ts` | Typed caregiver/educator guardrail profile (zod strictObject, safe defaults) and sessionStorage read/write |
+| `media/types.ts`, `media/schema.ts`, `media/renderer.ts` | MediaSlot and StoryBeat types, zod validation, and the single external renderer URL boundary |
+| `lab.module.css` | Locally scoped responsive presentation |
 
 For a new activity kind, add its definition and content, implement its deterministic evaluator and controls, and test a supported revision from incorrect to correct plus reset. Keep user-facing choices connected to what the evaluator actually computes. Test the named anchor and keyboard path. Independent form instances own their answers and feedback. Editing a choice invalidates the preceding result. A fresh page load starts fresh.
 
