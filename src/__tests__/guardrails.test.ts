@@ -75,11 +75,40 @@ describe("guardrail storage", () => {
     expect(getProfile()).toBeNull();
   });
 
-  it("round-trips a valid profile and clears it", () => {
-    const profile = GuardrailProfileSchema.parse({ hintPolicy: "always", sessionMinutes: 10 });
+  it("round-trips a valid session profile and clears it", () => {
+    const profile = GuardrailProfileSchema.parse({
+      hintPolicy: "always",
+      sessionMinutes: 10,
+      retention: "session",
+    });
     expect(setProfile(profile)).toBe(true);
     expect(getProfile()).toEqual(profile);
     clearProfile();
+    expect(getProfile()).toBeNull();
+  });
+
+  it("stores a retention-session profile as before", () => {
+    const profile = GuardrailProfileSchema.parse({ sessionMinutes: 20, retention: "session" });
+    expect(setProfile(profile)).toBe(true);
+    expect(window.sessionStorage.getItem(GUARDRAIL_STORAGE_KEY)).not.toBeNull();
+    expect(getProfile()).toEqual(profile);
+  });
+
+  it("does not store a retention-none profile and clears any stored copy", () => {
+    const stored = GuardrailProfileSchema.parse({ sessionMinutes: 20, retention: "session" });
+    expect(setProfile(stored)).toBe(true);
+    expect(getProfile()).toEqual(stored);
+
+    const ephemeral = GuardrailProfileSchema.parse({ hintPolicy: "off", retention: "none" });
+    expect(setProfile(ephemeral)).toBe(true);
+    expect(window.sessionStorage.getItem(GUARDRAIL_STORAGE_KEY)).toBeNull();
+    expect(getProfile()).toBeNull();
+  });
+
+  it("never stores a retention-none profile from an empty store", () => {
+    const ephemeral = GuardrailProfileSchema.parse({ retention: "none" });
+    expect(setProfile(ephemeral)).toBe(true);
+    expect(window.sessionStorage.getItem(GUARDRAIL_STORAGE_KEY)).toBeNull();
     expect(getProfile()).toBeNull();
   });
 

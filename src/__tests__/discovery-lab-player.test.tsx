@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import DiscoveryLabPlayer from "@/features/discovery-lab/components/DiscoveryLabPlayer";
 import { activities } from "@/features/discovery-lab/content/activities";
 import { GuardrailProfileSchema } from "@/features/discovery-lab/guardrails/schema";
@@ -137,5 +137,65 @@ describe("DiscoveryLabPlayer tabs", () => {
     await user.click(screen.getByRole("radio", { name: "Square" }));
     await user.click(screen.getByRole("button", { name: "Check answer" }));
     expect(screen.getByRole("button", { name: "Need a hint?" })).toBeVisible();
+  });
+});
+
+describe("DiscoveryLabPlayer grown-ups settings", () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+  });
+
+  afterEach(() => {
+    window.sessionStorage.clear();
+    window.history.pushState({}, "", "/");
+  });
+
+  it("keeps today's behaviour with no prop and no stored profile", async () => {
+    const user = userEvent.setup();
+    render(<DiscoveryLabPlayer activities={activities} />);
+
+    expect(screen.getAllByRole("tab")).toHaveLength(4);
+    await user.click(screen.getByRole("tab", { name: /Shape trail/i }));
+    expect(screen.getByRole("button", { name: "Need a hint?" })).toBeVisible();
+  });
+
+  it("hides the hint button after an attempt when hintPolicy is set to off", async () => {
+    const user = userEvent.setup();
+    render(<DiscoveryLabPlayer activities={activities} />);
+
+    const toggle = screen.getByRole("button", { name: "For grown-ups" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+    await user.click(screen.getByRole("radio", { name: "Off" }));
+
+    await user.click(screen.getByRole("tab", { name: /Shape trail/i }));
+    await user.click(screen.getByRole("radio", { name: "Square" }));
+    await user.click(screen.getByRole("button", { name: "Check answer" }));
+    expect(screen.queryByRole("button", { name: "Need a hint?" })).toBeNull();
+  });
+
+  it("narrows the tabs to the checked activity kinds", async () => {
+    const user = userEvent.setup();
+    render(<DiscoveryLabPlayer activities={activities} />);
+
+    await user.click(screen.getByRole("button", { name: "For grown-ups" }));
+    await user.click(screen.getByRole("checkbox", { name: "explore" }));
+
+    expect(screen.getAllByRole("tab")).toHaveLength(1);
+    expect(screen.getByRole("tab", { name: /Number steps/i })).toBeVisible();
+  });
+
+  it("returns to all four tabs after clearing saved settings", async () => {
+    const user = userEvent.setup();
+    render(<DiscoveryLabPlayer activities={activities} />);
+
+    await user.click(screen.getByRole("button", { name: "For grown-ups" }));
+    await user.click(screen.getByRole("checkbox", { name: "explore" }));
+    expect(screen.getAllByRole("tab")).toHaveLength(1);
+
+    await user.click(screen.getByRole("button", { name: "Clear saved settings" }));
+    expect(screen.getAllByRole("tab")).toHaveLength(4);
   });
 });

@@ -3,8 +3,14 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Apple, Footprints, Lock, Shapes, Workflow } from "lucide-react";
 import ActivityExperiment from "./ActivityExperiment";
+import GuardrailSettings from "./GuardrailSettings";
 import type { Activity } from "../types";
-import { effectiveActivityIds, type GuardrailProfile } from "../guardrails/schema";
+import {
+  DEFAULT_GUARDRAIL_PROFILE,
+  effectiveActivityIds,
+  type GuardrailProfile,
+} from "../guardrails/schema";
+import { clearProfile, getProfile, setProfile } from "../guardrails/storage";
 import s from "../lab.module.css";
 
 const icons = { discover: Shapes, explore: Footprints, build: Workflow, create: Apple } as const;
@@ -23,9 +29,11 @@ export default function DiscoveryLabPlayer({ activities, guardrails }: { activit
   const [lockedId, setLockedId] = useState<ActivityId | null>(null);
   const [sessionNoteDismissed, setSessionNoteDismissed] = useState(false);
   const [sessionElapsed, setSessionElapsed] = useState(false);
+  const [profile, setProfileState] = useState<GuardrailProfile | null>(guardrails ?? null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  const allowedIds = guardrails ? effectiveActivityIds(guardrails) : null;
+  const allowedIds = profile ? effectiveActivityIds(profile) : null;
   const effectiveIds = allowedIds && allowedIds.length > 0 ? allowedIds : null;
   const visibleActivities = effectiveIds
     ? activities.filter((activity) => effectiveIds.includes(activity.id))
@@ -35,11 +43,25 @@ export default function DiscoveryLabPlayer({ activities, guardrails }: { activit
   const shownId = lockedId ?? hoverId;
   const shown = shownId ? visibleActivities.find((activity) => activity.id === shownId) : undefined;
 
+  // Load a stored profile only when no prop was given, and only on the client
+  // so the first render matches the server. No stored profile means today's
+  // behaviour: hintPolicy "always", all four tabs, no session note.
   useEffect(() => {
-    if (!guardrails) return;
-    const timer = window.setTimeout(() => setSessionElapsed(true), guardrails.sessionMinutes * 60_000);
-    return () => window.clearTimeout(timer);
+    if (guardrails) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      const stored = getProfile();
+      if (stored) setProfileState(stored);
+    });
+    return () => { cancelled = true; };
   }, [guardrails]);
+
+  useEffect(() => {
+    if (!profile) return;
+    const timer = window.setTimeout(() => setSessionElapsed(true), profile.sessionMinutes * 60_000);
+    return () => window.clearTimeout(timer);
+  }, [profile]);
 
   useEffect(() => {
     function selectFromHash() {
@@ -53,6 +75,21 @@ export default function DiscoveryLabPlayer({ activities, guardrails }: { activit
     window.addEventListener("hashchange", selectFromHash);
     return () => window.removeEventListener("hashchange", selectFromHash);
   }, []);
+
+  function changeProfile(next: GuardrailProfile) {
+    setProfileState(next);
+    setProfile(next);
+  }
+
+  function resetProfile() {
+    setProfileState(DEFAULT_GUARDRAIL_PROFILE);
+    clearProfile();
+  }
+
+  function clearSavedProfile() {
+    clearProfile();
+    setProfileState(null);
+  }
 
   function toggleLock(id: ActivityId) {
     if (lockedId === id) {
@@ -123,6 +160,26 @@ export default function DiscoveryLabPlayer({ activities, guardrails }: { activit
           );
         })}
       </div>
+      <button
+        type="button"
+        className={s.grownUpsToggle}
+        aria-expanded={settingsOpen}
+        aria-controls="guardrail-settings"
+        onClick={() => setSettingsOpen((open) => !open)}
+      >
+        For grown-ups
+      </button>
+
+      {settingsOpen && (
+        <div id="guardrail-settings" className={s.guardrailPanel}>
+          <GuardrailSettings
+            profile={profile ?? DEFAULT_GUARDRAIL_PROFILE}
+            onChange={changeProfile}
+            onClear={clearSavedProfile}
+            onReset={resetProfile}
+          />
+        </div>
+      )}
 
       <p className={s.srOnly} aria-live="polite">{announcement}</p>
 
@@ -130,9 +187,9 @@ export default function DiscoveryLabPlayer({ activities, guardrails }: { activit
         <p role="status" className={s.note}>Saved settings show no activities — showing all four.</p>
       )}
 
-      {guardrails && sessionElapsed && !sessionNoteDismissed && (
+      {profile && sessionElapsed && !sessionNoteDismissed && (
         <p role="status" className={s.note}>
-          You have been exploring for {guardrails.sessionMinutes} minutes. This is a suggestion, not a limit — take a break whenever it suits you.{" "}
+          You have been exploring for {profile.sessionMinutes} minutes. This is a suggestion, not a limit — take a break whenever it suits you.{" "}
           <button type="button" className={s.reset} onClick={() => setSessionNoteDismissed(true)}>Dismiss</button>
         </p>
       )}
@@ -160,7 +217,7 @@ export default function DiscoveryLabPlayer({ activities, guardrails }: { activit
               {shown.id === "discover" && <p>For children under three, a caregiver can lead the paper-and-pointing game below, away from the screen.</p>}
               <details><summary>Try it away from the screen</summary><p>{shown.extension}</p></details>
             </div>
-            <ActivityExperiment key={shown.id} activity={shown} hintPolicy={guardrails?.hintPolicy} />
+            <ActivityExperiment key={shown.id} activity={shown} hintPolicy={profile?.hintPolicy} />
           </div>
         </div>
       )}

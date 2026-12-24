@@ -5,6 +5,9 @@ import { GuardrailProfileSchema, type GuardrailProfile } from "./schema";
  * is readable by same-origin scripts, and remains on shared devices until the
  * tab closes. Never store child identity, sensitive information, or consent
  * evidence here.
+ *
+ * retention "none" means nothing is persisted: the profile lives in memory for
+ * this tab only. retention "session" writes to sessionStorage as above.
  */
 export const GUARDRAIL_STORAGE_KEY = "somaspark:guardrail-profile:v1";
 
@@ -31,13 +34,21 @@ export function getProfile(): GuardrailProfile | null {
   }
 }
 
-/** Store a profile. Invalid profiles are rejected rather than saved. */
+/**
+ * Store a profile. Invalid profiles are rejected rather than saved, and a
+ * profile whose retention is "none" is never written: any stored copy is
+ * removed so the profile stays in memory for this tab only.
+ */
 export function setProfile(profile: unknown): boolean {
   const store = storage();
   if (!store) return false;
   const result = GuardrailProfileSchema.safeParse(profile);
   if (!result.success) return false;
   try {
+    if (result.data.retention === "none") {
+      store.removeItem(GUARDRAIL_STORAGE_KEY);
+      return true;
+    }
     store.setItem(GUARDRAIL_STORAGE_KEY, JSON.stringify(result.data));
     return true;
   } catch {
