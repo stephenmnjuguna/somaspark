@@ -30,26 +30,37 @@ function Choices({ legend, name, options, prefix = "", multiple = false }: {
 function Representation({ activity }: { activity: Activity }) {
   if (activity.id === "explore") {
     return (
-      <div className={s.numberLine} aria-hidden="true">
-        {activity.numbers.map((n) => (
-          <span key={n} className={s.numberTick}>{n}</span>
-        ))}
-        <span className={`${s.numberTick} ${s.numberTickAsk}`}>?</span>
-      </div>
+      <figure className={s.representation}>
+        <figcaption className={s.srOnly}>
+          {`A number line: ${activity.numbers.join(", ")}, then an unknown next number.`}
+        </figcaption>
+        <div className={s.numberLine} aria-hidden="true">
+          {activity.numbers.map((n) => (
+            <span key={n} className={s.numberTick}>{n}</span>
+          ))}
+          <span className={`${s.numberTick} ${s.numberTickAsk}`}>?</span>
+        </div>
+      </figure>
     );
   }
   if (activity.id === "build") {
     const [a, b] = activity.operations.map(describeOperation);
+    const steps = [a, b].map((step) => step.charAt(0).toLowerCase() + step.slice(1)).join(", ");
     return (
-      <div className={s.machine} aria-hidden="true">
-        <span className={s.machineBox}>{activity.start}</span>
-        <span className={s.machineArrow}>→</span>
-        <span className={s.machineBox}>{a}</span>
-        <span className={s.machineArrow}>→</span>
-        <span className={s.machineBox}>{b}</span>
-        <span className={s.machineArrow}>→</span>
-        <span className={`${s.machineBox} ${s.machineTarget}`}>{activity.target}</span>
-      </div>
+      <figure className={s.representation}>
+        <figcaption className={s.srOnly}>
+          {`A number machine: start at ${activity.start}, then ${steps}, target ${activity.target}.`}
+        </figcaption>
+        <div className={s.machine} aria-hidden="true">
+          <span className={s.machineBox}>{activity.start}</span>
+          <span className={s.machineArrow}>→</span>
+          <span className={s.machineBox}>{a}</span>
+          <span className={s.machineArrow}>→</span>
+          <span className={s.machineBox}>{b}</span>
+          <span className={s.machineArrow}>→</span>
+          <span className={`${s.machineBox} ${s.machineTarget}`}>{activity.target}</span>
+        </div>
+      </figure>
     );
   }
   return null;

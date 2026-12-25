@@ -162,3 +162,37 @@ describe("narrative brief", () => {
     expect(details.open).toBe(true);
   });
 });
+
+describe("accessible representations", () => {
+  it("describes the explore number line from its own numbers", () => {
+    render(<ActivityExperiment activity={explore} />);
+
+    const caption = screen.getByText(/A number line/);
+    expect(caption.tagName).toBe("FIGCAPTION");
+    for (const n of explore.numbers) expect(caption).toHaveTextContent(String(n));
+  });
+
+  it("describes the build number machine from its own fields", () => {
+    render(<ActivityExperiment activity={build} />);
+
+    const caption = screen.getByText(/A number machine/);
+    expect(caption.tagName).toBe("FIGCAPTION");
+    expect(caption).toHaveTextContent(`start at ${build.start}`);
+    expect(caption).toHaveTextContent("add 3, multiply by 2");
+    expect(caption).toHaveTextContent(`target ${build.target}`);
+  });
+
+  it("renders no representation figcaption for discover or create", () => {
+    const { container: discoverContainer } = render(<ActivityExperiment activity={discover} />);
+    expect(discoverContainer.querySelector("figcaption")).toBeNull();
+
+    const { container: createContainer } = render(<ActivityExperiment activity={create} />);
+    expect(createContainer.querySelector("figcaption")).toBeNull();
+  });
+
+  it("keeps the form described by the instruction id", () => {
+    const { container } = render(<ActivityExperiment activity={explore} />);
+
+    expect(container.querySelector("form")).toHaveAttribute("aria-describedby", "explore-instruction");
+  });
+});
