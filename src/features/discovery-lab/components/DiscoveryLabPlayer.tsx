@@ -32,6 +32,7 @@ export default function DiscoveryLabPlayer({ activities, guardrails }: { activit
   const [sessionElapsed, setSessionElapsed] = useState(false);
   const [profile, setProfileState] = useState<GuardrailProfile | null>(guardrails ?? null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [session, setSession] = useState<Partial<Record<ActivityId, { tries: number; solved: boolean }>>>({});
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const allowedIds = profile ? effectiveActivityIds(profile) : null;
@@ -92,6 +93,13 @@ export default function DiscoveryLabPlayer({ activities, guardrails }: { activit
     setProfileState(null);
   }
 
+  function recordResult(id: ActivityId, correct: boolean) {
+    setSession((prev) => {
+      const entry = prev[id] ?? { tries: 0, solved: false };
+      return { ...prev, [id]: { tries: entry.tries + 1, solved: entry.solved || correct } };
+    });
+  }
+
   function toggleLock(id: ActivityId) {
     if (lockedId === id) {
       setLockedId(null);
@@ -120,6 +128,17 @@ export default function DiscoveryLabPlayer({ activities, guardrails }: { activit
     event.preventDefault();
     tabRefs.current[next]?.focus();
   }
+
+  const sessionEntries = visibleActivities.map((activity) => {
+    const entry = session[activity.id];
+    const label = !entry
+      ? "not tried"
+      : entry.solved
+        ? `solved after ${entry.tries} ${entry.tries === 1 ? "try" : "tries"}`
+        : `${entry.tries} ${entry.tries === 1 ? "try" : "tries"}`;
+    return `${activity.title} — ${label}`;
+  });
+  const anyTried = visibleActivities.some((activity) => session[activity.id]);
 
   const announcement = shown && lockedId
     ? `${shown.title} is locked. Click its card again to browse the others.`
@@ -161,6 +180,9 @@ export default function DiscoveryLabPlayer({ activities, guardrails }: { activit
           );
         })}
       </div>
+      {anyTried && (
+        <p className={s.sessionLine}>This session: {sessionEntries.join(" · ")}</p>
+      )}
       <button
         type="button"
         className={s.grownUpsToggle}
@@ -216,10 +238,11 @@ export default function DiscoveryLabPlayer({ activities, guardrails }: { activit
               )}
               <p id={`${shown.id}-instruction`}>{shown.instruction}</p>
               {shown.id === "discover" && <p>For children under three, a caregiver can lead the paper-and-pointing game below, away from the screen.</p>}
+              {shown.talkAbout && <p className={s.talkAbout}>{shown.talkAbout}</p>}
               {shown.media && <MediaSlot slot={shown.media} mediaEnabled={profile?.mediaEnabled ?? true} />}
               <details><summary>Try it away from the screen</summary><p>{shown.extension}</p></details>
             </div>
-            <ActivityExperiment key={shown.id} activity={shown} hintPolicy={profile?.hintPolicy} />
+            <ActivityExperiment key={shown.id} activity={shown} hintPolicy={profile?.hintPolicy} onResult={(correct) => recordResult(shown.id, correct)} />
           </div>
         </div>
       )}

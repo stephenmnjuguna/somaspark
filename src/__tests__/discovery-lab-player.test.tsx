@@ -237,3 +237,78 @@ describe("DiscoveryLabPlayer grown-ups settings", () => {
     expect(screen.getAllByRole("tab")).toHaveLength(4);
   });
 });
+
+describe("DiscoveryLabPlayer session checkpoints", () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+  });
+
+  afterEach(() => {
+    window.sessionStorage.clear();
+    window.history.pushState({}, "", "/");
+  });
+
+  it("shows no session line before any submission", () => {
+    render(<DiscoveryLabPlayer activities={activities} />);
+
+    expect(screen.queryByText(/This session:/)).toBeNull();
+  });
+
+  it("records a solved activity after a correct answer", async () => {
+    const user = userEvent.setup();
+    render(<DiscoveryLabPlayer activities={activities} />);
+
+    await user.click(screen.getByRole("tab", { name: /Shape trail/i }));
+    await user.click(screen.getByRole("radio", { name: "Circle" }));
+    await user.click(screen.getByRole("button", { name: "Check answer" }));
+
+    expect(screen.getByText(/This session:/)).toHaveTextContent("Shape trail — solved after 1 try");
+  });
+
+  it("shows tries without solved after a wrong answer", async () => {
+    const user = userEvent.setup();
+    render(<DiscoveryLabPlayer activities={activities} />);
+
+    await user.click(screen.getByRole("tab", { name: /Shape trail/i }));
+    await user.click(screen.getByRole("radio", { name: "Square" }));
+    await user.click(screen.getByRole("button", { name: "Check answer" }));
+
+    const line = screen.getByText(/This session:/);
+    expect(line).toHaveTextContent("Shape trail — 1 try");
+    expect(line).not.toHaveTextContent("solved");
+  });
+
+  it("keeps the session line when switching tabs", async () => {
+    const user = userEvent.setup();
+    render(<DiscoveryLabPlayer activities={activities} />);
+
+    await user.click(screen.getByRole("tab", { name: /Shape trail/i }));
+    await user.click(screen.getByRole("radio", { name: "Circle" }));
+    await user.click(screen.getByRole("button", { name: "Check answer" }));
+
+    await user.click(screen.getByRole("tab", { name: /Number steps/i }));
+    expect(screen.getByText(/This session:/)).toHaveTextContent("Shape trail — solved after 1 try");
+  });
+
+  it("shows talkAbout for discover only", async () => {
+    const user = userEvent.setup();
+    render(<DiscoveryLabPlayer activities={activities} />);
+
+    await user.click(screen.getByRole("tab", { name: /Shape trail/i }));
+    expect(screen.getByText("Talk about it: find three things in the room that repeat in a pattern.")).toBeVisible();
+
+    await user.click(screen.getByRole("tab", { name: /Number steps/i }));
+    expect(screen.queryByText(/Talk about it:/)).toBeNull();
+  });
+
+  it("writes nothing to sessionStorage when an activity is tried", async () => {
+    const user = userEvent.setup();
+    render(<DiscoveryLabPlayer activities={activities} />);
+
+    await user.click(screen.getByRole("tab", { name: /Shape trail/i }));
+    await user.click(screen.getByRole("radio", { name: "Circle" }));
+    await user.click(screen.getByRole("button", { name: "Check answer" }));
+
+    expect(window.sessionStorage.length).toBe(0);
+  });
+});

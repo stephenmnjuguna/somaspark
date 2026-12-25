@@ -20,6 +20,7 @@ export const activities = [
       goal: "Notice which shape starts the pattern again.",
       context: "Shapes on a path repeat in the same order, like footsteps in the sand.",
     },
+    talkAbout: "Talk about it: find three things in the room that repeat in a pattern.",
     media: {
       id: "discover-poster",
       kind: "poster",

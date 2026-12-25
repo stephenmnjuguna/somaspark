@@ -197,3 +197,6 @@
 .guardrailError { color: #8a1c1c; font-weight: 650; }
 .guardrailActions { display: flex; flex-wrap: wrap; gap: .6rem; }
 .guardrailButton { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 1rem; border: 1px solid var(--line); border-radius: 2rem; background: var(--wash); font-weight: 650; cursor: pointer; }
+
+.sessionLine { margin-top: .75rem; font-size: .9rem; }
+.talkAbout { margin-top: .5rem; font-weight: 650; }

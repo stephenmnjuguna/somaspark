@@ -114,7 +114,7 @@ function ActivityControls({ activity }: { activity: Activity }) {
   }
 }
 
-export default function ActivityExperiment({ activity, hintPolicy = "always" }: { activity: Activity; hintPolicy?: "always" | "on-request" | "off" }) {
+export default function ActivityExperiment({ activity, hintPolicy = "always", onResult }: { activity: Activity; hintPolicy?: "always" | "on-request" | "off"; onResult?: (correct: boolean) => void }) {
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [hintsShown, setHintsShown] = useState(0);
   const [attemptedOnce, setAttemptedOnce] = useState(false);
@@ -126,20 +126,23 @@ export default function ActivityExperiment({ activity, hintPolicy = "always" }: 
     event.preventDefault();
     setAttemptedOnce(true);
     const form = new FormData(event.currentTarget);
+    let result: Feedback | null = null;
     switch (activity.id) {
       case "discover":
-        setFeedback(checkShape(activity, String(form.get("answer"))));
+        result = checkShape(activity, String(form.get("answer")));
         break;
       case "explore":
-        setFeedback(checkNumber(activity, Number(form.get("answer")), Number(form.get("step"))));
+        result = checkNumber(activity, Number(form.get("answer")), Number(form.get("step")));
         break;
       case "build":
-        setFeedback(runSequence(activity, form.get("order") === "0" ? 0 : 1));
+        result = runSequence(activity, form.get("order") === "0" ? 0 : 1);
         break;
       case "create":
-        setFeedback(testExamples(activity, form.getAll("example").map(String)));
+        result = testExamples(activity, form.getAll("example").map(String));
         break;
     }
+    setFeedback(result);
+    if (result) onResult?.(result.correct);
   }
 
   return (
