@@ -20,6 +20,18 @@ export const activities = [
       goal: "Notice which shape starts the pattern again.",
       context: "Shapes on a path repeat in the same order, like footsteps in the sand.",
     },
+    media: {
+      id: "discover-poster",
+      kind: "poster",
+      posterSrc: "/images/caregiver-kids.jpg",
+      posterAlt: "A caregiver and a young child share a laptop and smile together.",
+      transcript:
+        "A caregiver and a young child sit together with a laptop. For children under three, the caregiver leads the pointing and tracing game, away from the screen.",
+      license: "Free-to-use stock photograph",
+      checksumSha256: "2586a041fa61761561bdd5f9596e2a0b7e05f5e52a516ef60cc1c728eb7a50aa",
+      width: 1124,
+      height: 750,
+    },
   },
   {
     id: "explore",

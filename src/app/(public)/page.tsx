@@ -125,7 +125,7 @@ export default function HomePage() {
 
         <section id="guidance" tabIndex={-1} aria-labelledby="guidance-title" className={s.landingSection}>
           <div className={s.splitGrid}>
-            <Image src="/images/caregiver-kids.jpg" width={1200} height={800} className={s.sectionImage} sizes="(max-width: 768px) 100vw, 50vw" alt="Caregiver and child smiling together with a laptop" />
+            <Image src="/images/caregiver-kids.jpg" width={1124} height={750} className={s.sectionImage} sizes="(max-width: 768px) 100vw, 50vw" alt="Caregiver and child smiling together with a laptop" />
             <div>
               <p className={s.kicker}>Guidance</p>
               <h2 id="guidance-title">For parents, caregivers and educators</h2>

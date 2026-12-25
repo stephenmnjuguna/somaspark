@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Apple, Footprints, Lock, Shapes, Workflow } from "lucide-react";
 import ActivityExperiment from "./ActivityExperiment";
+import MediaSlot from "./MediaSlot";
 import GuardrailSettings from "./GuardrailSettings";
 import type { Activity } from "../types";
 import {
@@ -215,6 +216,7 @@ export default function DiscoveryLabPlayer({ activities, guardrails }: { activit
               )}
               <p id={`${shown.id}-instruction`}>{shown.instruction}</p>
               {shown.id === "discover" && <p>For children under three, a caregiver can lead the paper-and-pointing game below, away from the screen.</p>}
+              {shown.media && <MediaSlot slot={shown.media} mediaEnabled={profile?.mediaEnabled ?? true} />}
               <details><summary>Try it away from the screen</summary><p>{shown.extension}</p></details>
             </div>
             <ActivityExperiment key={shown.id} activity={shown} hintPolicy={profile?.hintPolicy} />

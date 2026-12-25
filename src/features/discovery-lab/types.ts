@@ -1,3 +1,5 @@
+import type { MediaSlot } from "./media/types";
+
 export type Shape = "Circle" | "Triangle" | "Square";
 export type Operation = { kind: "add" | "multiply"; amount: number };
 export type AppleColour = "red" | "green" | "yellow";
@@ -30,6 +32,7 @@ type ActivityContent = {
   extension: string;
   hints: HintLadder;
   narrative?: NarrativeBrief;
+  media?: MediaSlot;
 };
 
 export type ShapeActivity = ActivityContent & {

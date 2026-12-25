@@ -138,6 +138,44 @@ describe("DiscoveryLabPlayer tabs", () => {
     await user.click(screen.getByRole("button", { name: "Check answer" }));
     expect(screen.getByRole("button", { name: "Need a hint?" })).toBeVisible();
   });
+
+  it("shows the discover poster, transcript and no Play button with no guardrails prop", async () => {
+    const user = userEvent.setup();
+    render(<DiscoveryLabPlayer activities={activities} />);
+
+    await user.click(screen.getByRole("tab", { name: /Shape trail/i }));
+
+    expect(
+      screen.getByAltText("A caregiver and a young child share a laptop and smile together."),
+    ).toBeVisible();
+    expect(screen.getByText("Read the transcript")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Play" })).toBeNull();
+  });
+
+  it("shows the media-off fallback and keeps the transcript when mediaEnabled is false", async () => {
+    const user = userEvent.setup();
+    const guardrails = GuardrailProfileSchema.parse({ mediaEnabled: false });
+    render(<DiscoveryLabPlayer activities={activities} guardrails={guardrails} />);
+
+    await user.click(screen.getByRole("tab", { name: /Shape trail/i }));
+
+    expect(
+      screen.queryByAltText("A caregiver and a young child share a laptop and smile together."),
+    ).toBeNull();
+    expect(screen.getByText("Media is turned off.")).toBeVisible();
+    expect(screen.getByText("Read the transcript")).toBeVisible();
+  });
+
+  it("renders no MediaSlot for an activity without a media slot", async () => {
+    const user = userEvent.setup();
+    render(<DiscoveryLabPlayer activities={activities} />);
+
+    await user.click(screen.getByRole("tab", { name: /Number steps/i }));
+
+    expect(screen.queryByText("Read the transcript")).toBeNull();
+    expect(screen.queryByText("Media is turned off.")).toBeNull();
+    expect(screen.queryByRole("img")).toBeNull();
+  });
 });
 
 describe("DiscoveryLabPlayer grown-ups settings", () => {
