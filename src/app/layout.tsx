@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
 import { logRuntimeReadinessWarningsOnce } from "@/lib/server/runtime-readiness";
 import { isClerkPublishableKeyConfigured } from "@/lib/auth/post-auth-routing";
+import ServiceWorkerRegistrar from "@/components/shared/ServiceWorkerRegistrar";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -17,6 +18,7 @@ function LayoutContent({
     <html lang="en">
       <body className="min-h-screen bg-amber-50 text-slate-900 antialiased">
         {children}
+        <ServiceWorkerRegistrar />
       </body>
     </html>
   );

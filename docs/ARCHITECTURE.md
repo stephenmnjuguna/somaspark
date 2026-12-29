@@ -22,6 +22,10 @@ For a new activity kind, add its definition and content, implement its determini
 
 The sorter tests colour coverage of a fixed apple set. Its simple rule can also accept a non-apple of a seen colour. That limitation is part of the physical extension. The lab sends no submissions and writes no browser or server records.
 
+## Offline
+
+Offline: `public/sw.js` caches the homepage and static images for offline access after first visit. Auth, dashboard, teacher, admin and API routes are never cached.
+
 ## Platform boundary
 
 The existing app uses Next.js 16.1.4, React 19.2.3, Tailwind 4, TypeScript 5.9.3, Prisma 7.3.0, PostgreSQL and Clerk. The root layout mounts Clerk when a publishable key is configured. Public lab components do not call the auth or database layers. The course library keeps its existing identifiers, fixtures and access policy.
