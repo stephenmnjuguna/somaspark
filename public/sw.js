@@ -1,5 +1,5 @@
 /* SomaSpark service worker: offline homepage and static images after first visit. */
-const CACHE = "somaspark-v1";
+const CACHE = "somaspark-v2";
 const PRECACHE = [
   "/",
   "/images/hero-kids.jpg",
@@ -12,7 +12,16 @@ const NETWORK_ONLY = ["/api/", "/sign-in", "/sign-up", "/dashboard", "/teach", "
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting()),
+    caches
+      .open(CACHE)
+      .then((cache) =>
+        Promise.all(
+          PRECACHE.map((url) =>
+            cache.add(url).catch((err) => console.warn("SW precache failed:", url, err)),
+          ),
+        ),
+      )
+      .then(() => self.skipWaiting()),
   );
 });
 
@@ -35,7 +44,7 @@ self.addEventListener("fetch", (event) => {
   const pathname = url.pathname;
   if (NETWORK_ONLY.some((prefix) => pathname.startsWith(prefix))) return;
 
-  if (pathname.startsWith("/_next/static/") || pathname.startsWith("/images/")) {
+  if (pathname.startsWith("/_next/static/") || pathname.startsWith("/images/") || pathname.startsWith("/_next/image")) {
     event.respondWith(
       caches.match(request).then(
         (cached) =>
