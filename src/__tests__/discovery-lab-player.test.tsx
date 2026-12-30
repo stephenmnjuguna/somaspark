@@ -348,3 +348,37 @@ describe("DiscoveryLabPlayer caregiver notes", () => {
     expect(createNote).toHaveTextContent(/no example for/i);
   });
 });
+
+describe("DiscoveryLabPlayer Kiswahili toggle", () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+  });
+
+  afterEach(() => {
+    window.sessionStorage.clear();
+    window.history.pushState({}, "", "/");
+  });
+
+  it("switches the shown activity to Kiswahili", async () => {
+    const user = userEvent.setup();
+    render(<DiscoveryLabPlayer activities={activities} />);
+
+    await user.click(screen.getByRole("tab", { name: /Shape trail/i }));
+    await user.click(screen.getByRole("button", { name: "Switch language to Kiswahili" }));
+
+    expect(screen.getByRole("tab", { name: /Njia ya maumbo/i })).toBeVisible();
+    expect(screen.getByText("Sema au chora kila umbo. Lipi linalofuata?")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Angalia jibu" })).toBeVisible();
+  });
+
+  it("persists the chosen locale in sessionStorage across mounts", async () => {
+    const user = userEvent.setup();
+    const first = render(<DiscoveryLabPlayer activities={activities} />);
+    await user.click(screen.getByRole("button", { name: "Switch language to Kiswahili" }));
+    expect(window.sessionStorage.getItem("somaspark:locale:v1")).toBe("sw");
+    first.unmount();
+
+    render(<DiscoveryLabPlayer activities={activities} />);
+    expect(await screen.findByRole("tab", { name: /Njia ya maumbo/i })).toBeVisible();
+  });
+});

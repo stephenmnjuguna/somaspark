@@ -4,12 +4,14 @@ import { useState } from "react";
 import Image from "next/image";
 import { resolveRenderer } from "../media/renderer";
 import type { MediaSlot as MediaSlotData } from "../media/types";
+import type { Locale } from "../i18n/locale";
+import { t } from "../i18n/strings";
 import s from "../lab.module.css";
 
-function Transcript({ text }: { text: string }) {
+function Transcript({ text, summary }: { text: string; summary: string }) {
   return (
     <details className={s.mediaTranscript}>
-      <summary>Read the transcript</summary>
+      <summary>{summary}</summary>
       <p>{text}</p>
     </details>
   );
@@ -19,15 +21,16 @@ function Transcript({ text }: { text: string }) {
  * Click-to-play media slot. Poster first, one Play button, native controls
  * only, captions and transcript always available, never autoplays.
  */
-export default function MediaSlot({ slot, mediaEnabled = true }: { slot: MediaSlotData; mediaEnabled?: boolean }) {
+export default function MediaSlot({ slot, mediaEnabled = true, locale = "en" }: { slot: MediaSlotData; mediaEnabled?: boolean; locale?: Locale }) {
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
+  const copy = t(locale);
 
   if (!mediaEnabled) {
     return (
       <div className={s.mediaSlot}>
-        <p className={s.mediaFallback}>Media is turned off.</p>
-        <Transcript text={slot.transcript} />
+        <p className={s.mediaFallback}>{copy.mediaTurnedOff}</p>
+        <Transcript text={slot.transcript} summary={copy.readTranscript} />
       </div>
     );
   }
@@ -51,7 +54,7 @@ export default function MediaSlot({ slot, mediaEnabled = true }: { slot: MediaSl
 
       {playable && !playing && (
         <button type="button" className={s.mediaPlay} onClick={() => setPlaying(true)}>
-          Play
+          {copy.play}
         </button>
       )}
 
@@ -65,24 +68,24 @@ export default function MediaSlot({ slot, mediaEnabled = true }: { slot: MediaSl
           onError={() => setFailed(true)}
         >
           <source src={resolved.url} />
-          <track kind="captions" src={slot.captionsSrc} srcLang="en" label="Captions" default />
+          <track kind="captions" src={slot.captionsSrc} srcLang="en" label={copy.captionsLabel} default />
         </video>
       )}
 
       {resolved && slot.kind === "audio" && (
         <audio controls preload="metadata" onError={() => setFailed(true)}>
           <source src={resolved.url} />
-          <track kind="captions" src={slot.captionsSrc} srcLang="en" label="Captions" default />
+          <track kind="captions" src={slot.captionsSrc} srcLang="en" label={copy.captionsLabel} default />
         </audio>
       )}
 
       {unavailable && (
         <div className={s.mediaFallback}>
-          <p>Media is not available here.</p>
+          <p>{copy.mediaUnavailable}</p>
         </div>
       )}
 
-      <Transcript text={slot.transcript} />
+      <Transcript text={slot.transcript} summary={copy.readTranscript} />
     </div>
   );
 }

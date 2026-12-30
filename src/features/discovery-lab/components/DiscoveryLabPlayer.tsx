@@ -6,6 +6,9 @@ import ActivityExperiment from "./ActivityExperiment";
 import MediaSlot from "./MediaSlot";
 import GuardrailSettings from "./GuardrailSettings";
 import type { Activity } from "../types";
+import type { Locale } from "../i18n/locale";
+import { t } from "../i18n/strings";
+import { activitiesSw } from "../content/activities.sw";
 import {
   DEFAULT_GUARDRAIL_PROFILE,
   effectiveActivityIds,
@@ -33,13 +36,39 @@ export default function DiscoveryLabPlayer({ activities, guardrails }: { activit
   const [profile, setProfileState] = useState<GuardrailProfile | null>(guardrails ?? null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [session, setSession] = useState<Partial<Record<ActivityId, { tries: number; solved: boolean }>>>({});
+  const [locale, setLocale] = useState<Locale>("en");
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const copy = t(locale);
+  const languageActivities = locale === "sw" ? activitiesSw : activities;
+
+  useEffect(() => {
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      try {
+        const stored = window.sessionStorage.getItem("somaspark:locale:v1");
+        if (stored === "en" || stored === "sw") setLocale(stored);
+      } catch {
+        // Storage unavailable: stay on the default locale.
+      }
+    });
+    return () => { cancelled = true; };
+  }, []);
+
+  function changeLocale(next: Locale) {
+    setLocale(next);
+    try {
+      window.sessionStorage.setItem("somaspark:locale:v1", next);
+    } catch {
+      // Storage unavailable: the toggle still works for this visit.
+    }
+  }
 
   const allowedIds = profile ? effectiveActivityIds(profile) : null;
   const effectiveIds = allowedIds && allowedIds.length > 0 ? allowedIds : null;
   const visibleActivities = effectiveIds
-    ? activities.filter((activity) => effectiveIds.includes(activity.id))
-    : activities;
+    ? languageActivities.filter((activity) => effectiveIds.includes(activity.id))
+    : languageActivities;
   const emptyNote = allowedIds !== null && allowedIds.length === 0;
 
   const shownId = lockedId ?? hoverId;
@@ -132,23 +161,23 @@ export default function DiscoveryLabPlayer({ activities, guardrails }: { activit
   const sessionEntries = visibleActivities.map((activity) => {
     const entry = session[activity.id];
     const label = !entry
-      ? "not tried"
+      ? copy.notTried
       : entry.solved
-        ? `solved after ${entry.tries} ${entry.tries === 1 ? "try" : "tries"}`
-        : `${entry.tries} ${entry.tries === 1 ? "try" : "tries"}`;
+        ? copy.solvedAfter(entry.tries)
+        : copy.triesLabel(entry.tries);
     return `${activity.title} — ${label}`;
   });
   const anyTried = visibleActivities.some((activity) => session[activity.id]);
 
   const announcement = shown && lockedId
-    ? `${shown.title} is locked. Click its card again to browse the others.`
+    ? copy.announcementLocked(shown.title)
     : shown
-      ? `Previewing ${shown.title}. Click to keep it.`
+      ? copy.announcementPreview(shown.title)
       : "";
 
   return (
     <div className={s.playerZone} onPointerLeave={leaveZone}>
-      <div role="tablist" aria-label="Discovery Lab activities" className={s.previewGrid}>
+      <div role="tablist" aria-label={copy.tablistLabel} className={s.previewGrid}>
         {visibleActivities.map((activity, index) => {
           const Icon = icons[activity.id];
           const locked = lockedId === activity.id;
@@ -172,26 +201,37 @@ export default function DiscoveryLabPlayer({ activities, guardrails }: { activit
               <span className={s.pathName}>{activity.id}</span>
               <span className={s.previewTitle}>{activity.title}</span>
               <span className={s.previewBody}>{activity.objective}</span>
-              <span className={s.cardAction} aria-hidden="true">Try it ↓</span>
+              <span className={s.cardAction} aria-hidden="true">{copy.tryIt}</span>
               {locked && (
-                <span className={s.lockedBadge}><Lock aria-hidden="true" size={14} /> Locked</span>
+                <span className={s.lockedBadge}><Lock aria-hidden="true" size={14} /> {copy.locked}</span>
               )}
             </button>
           );
         })}
       </div>
       {anyTried && (
-        <p className={s.sessionLine}>This session: {sessionEntries.join(" · ")}</p>
+        <p className={s.sessionLine}>{copy.sessionPrefix}{sessionEntries.join(" · ")}</p>
       )}
-      <button
-        type="button"
-        className={s.grownUpsToggle}
-        aria-expanded={settingsOpen}
-        aria-controls="guardrail-settings"
-        onClick={() => setSettingsOpen((open) => !open)}
-      >
-        For grown-ups
-      </button>
+      <div className={s.playerControls}>
+        <button
+          type="button"
+          className={s.grownUpsToggle}
+          aria-expanded={settingsOpen}
+          aria-controls="guardrail-settings"
+          onClick={() => setSettingsOpen((open) => !open)}
+        >
+          {copy.forGrownUps}
+        </button>
+        <button
+          type="button"
+          className={s.langToggle}
+          aria-pressed={locale === "sw"}
+          aria-label={copy.langToggleAria}
+          onClick={() => changeLocale(locale === "en" ? "sw" : "en")}
+        >
+          {copy.langToggleToOther}
+        </button>
+      </div>
 
       {settingsOpen && (
         <div id="guardrail-settings" className={s.guardrailPanel}>
@@ -207,13 +247,13 @@ export default function DiscoveryLabPlayer({ activities, guardrails }: { activit
       <p className={s.srOnly} aria-live="polite">{announcement}</p>
 
       {emptyNote && (
-        <p role="status" className={s.note}>Saved settings show no activities — showing all four.</p>
+        <p role="status" className={s.note}>{copy.emptyNote}</p>
       )}
 
       {profile && sessionElapsed && !sessionNoteDismissed && (
         <p role="status" className={s.note}>
-          You have been exploring for {profile.sessionMinutes} minutes. This is a suggestion, not a limit — take a break whenever it suits you.{" "}
-          <button type="button" className={s.reset} onClick={() => setSessionNoteDismissed(true)}>Dismiss</button>
+          {copy.sessionElapsed(profile.sessionMinutes)}{" "}
+          <button type="button" className={s.reset} onClick={() => setSessionNoteDismissed(true)}>{copy.dismiss}</button>
         </p>
       )}
 
@@ -230,20 +270,22 @@ export default function DiscoveryLabPlayer({ activities, guardrails }: { activit
             <div className={s.brief}>
               {shown.narrative && (
                 <details className={s.briefStory}>
-                  <summary>Story brief: {shown.narrative.mission}</summary>
-                  <p><strong>Mission:</strong> {shown.narrative.mission}</p>
-                  <p><strong>Goal:</strong> {shown.narrative.goal}</p>
+                  <summary>{copy.storyBriefPrefix}{shown.narrative.mission}</summary>
+                  <p><strong>{copy.missionLabel}</strong> {shown.narrative.mission}</p>
+                  <p><strong>{copy.goalLabel}</strong> {shown.narrative.goal}</p>
                   <p>{shown.narrative.context}</p>
                 </details>
               )}
               <p id={`${shown.id}-instruction`}>{shown.instruction}</p>
-              {shown.id === "discover" && <p>For children under three, a caregiver can lead the paper-and-pointing game below, away from the screen.</p>}
+              {shown.id === "discover" && <p>{copy.underThreeNote}</p>}
               {shown.talkAbout && <p className={s.talkAbout}>{shown.talkAbout}</p>}
-              {shown.media && <MediaSlot slot={shown.media} mediaEnabled={profile?.mediaEnabled ?? true} />}
-              <details><summary>Try it away from the screen</summary><p>{shown.extension}</p></details>
+              {shown.media && (
+                <MediaSlot slot={shown.media} mediaEnabled={profile?.mediaEnabled ?? true} locale={locale} />
+              )}
+              <details><summary>{copy.tryAway}</summary><p>{shown.extension}</p></details>
               {shown.caregiverNote && (
                 <details className={s.caregiverNote}>
-                  <summary>For grown-ups: what the tricky answers mean</summary>
+                  <summary>{copy.caregiverNoteSummary}</summary>
                   <ul>
                     {shown.caregiverNote.watchFor.map((line) => (
                       <li key={line}>{line}</li>
@@ -253,7 +295,7 @@ export default function DiscoveryLabPlayer({ activities, guardrails }: { activit
                 </details>
               )}
             </div>
-            <ActivityExperiment key={shown.id} activity={shown} hintPolicy={profile?.hintPolicy} onResult={(correct) => recordResult(shown.id, correct)} />
+            <ActivityExperiment key={shown.id} activity={shown} hintPolicy={profile?.hintPolicy} locale={locale} onResult={(correct) => recordResult(shown.id, correct)} />
           </div>
         </div>
       )}

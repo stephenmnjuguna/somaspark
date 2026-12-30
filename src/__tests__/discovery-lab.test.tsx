@@ -196,3 +196,26 @@ describe("accessible representations", () => {
     expect(container.querySelector("form")).toHaveAttribute("aria-describedby", "explore-instruction");
   });
 });
+
+describe("Kiswahili evaluator messages", () => {
+  it("returns a Kiswahili squash message for the Square misconception", () => {
+    const sw = checkShape(discover, "Square", "sw");
+    expect(sw.correct).toBe(false);
+    expect(sw.message).toMatch(/Mraba/);
+    expect(checkShape(discover, "Square").message).toMatch(/square hasn't appeared/i);
+  });
+
+  it("keeps the arithmetic while translating the order diagnostic", () => {
+    const sw = runSequence(build, 1, "sw");
+    expect(sw.correct).toBe(false);
+    expect(sw.message).toContain("2 × 2 = 4. 4 + 3 = 7.");
+    expect(sw.message).toMatch(/Mpangilio ni muhimu/);
+  });
+
+  it("translates the coverage message for an incomplete basket", () => {
+    const sw = testExamples(create, ["Small red apple", "Large red apple"], "sw");
+    expect(sw.correct).toBe(false);
+    expect(sw.message).toMatch(/kati ya 3/);
+    expect(sw.message).toMatch(/rangi inayokosekana: green, yellow/);
+  });
+});

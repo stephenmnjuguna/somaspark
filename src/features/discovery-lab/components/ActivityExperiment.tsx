@@ -3,6 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { checkNumber, checkShape, describeOperation, runSequence, testExamples } from "../lib/evaluate";
 import type { Activity, Feedback } from "../types";
+import type { Locale } from "../i18n/locale";
+import { t } from "../i18n/strings";
 import s from "../lab.module.css";
 
 function Choices({ legend, name, options, prefix = "", multiple = false }: {
@@ -27,12 +29,13 @@ function Choices({ legend, name, options, prefix = "", multiple = false }: {
   );
 }
 
-function Representation({ activity }: { activity: Activity }) {
+function Representation({ activity, locale }: { activity: Activity; locale: Locale }) {
+  const copy = t(locale);
   if (activity.id === "explore") {
     return (
       <figure className={s.representation}>
         <figcaption className={s.srOnly}>
-          {`A number line: ${activity.numbers.join(", ")}, then an unknown next number.`}
+          {copy.numberLineCaption(activity.numbers.join(", "))}
         </figcaption>
         <div className={s.numberLine} aria-hidden="true">
           {activity.numbers.map((n) => (
@@ -44,12 +47,12 @@ function Representation({ activity }: { activity: Activity }) {
     );
   }
   if (activity.id === "build") {
-    const [a, b] = activity.operations.map(describeOperation);
+    const [a, b] = activity.operations.map((operation) => describeOperation(operation, locale));
     const steps = [a, b].map((step) => step.charAt(0).toLowerCase() + step.slice(1)).join(", ");
     return (
       <figure className={s.representation}>
         <figcaption className={s.srOnly}>
-          {`A number machine: start at ${activity.start}, then ${steps}, target ${activity.target}.`}
+          {copy.numberMachineCaption(activity.start, steps, activity.target)}
         </figcaption>
         <div className={s.machine} aria-hidden="true">
           <span className={s.machineBox}>{activity.start}</span>
@@ -66,36 +69,37 @@ function Representation({ activity }: { activity: Activity }) {
   return null;
 }
 
-function ActivityControls({ activity }: { activity: Activity }) {
+function ActivityControls({ activity, locale }: { activity: Activity; locale: Locale }) {
+  const copy = t(locale);
   switch (activity.id) {
     case "discover":
       return (
         <>
-          <div className={s.trail} aria-label="Shape pattern" role="group">
+          <div className={s.trail} aria-label={copy.shapePatternGroup} role="group">
             {activity.pattern.map((shape, i) => (
               <span key={i}><i aria-hidden="true" className={shape === "Circle" ? s.circle : s.triangle} />{shape}</span>
             ))}
           </div>
-          <Choices legend="Which shape comes next?" name="answer" options={activity.choices} />
+          <Choices legend={copy.whichShapeNext} name="answer" options={activity.choices} />
         </>
       );
     case "explore":
       return (
         <>
           <p className={s.displayLine}>{activity.numbers.join(" · ")} · ?</p>
-          <Choices legend="Next number" name="answer" options={activity.choices} />
-          <Choices legend="Rule for each jump" name="step" prefix="Add " options={activity.steps} />
+          <Choices legend={copy.nextNumber} name="answer" options={activity.choices} />
+          <Choices legend={copy.ruleForJump} name="step" prefix={copy.addPrefix} options={activity.steps} />
         </>
       );
     case "build": {
-      const [a, b] = activity.operations.map(describeOperation);
+      const [a, b] = activity.operations.map((operation) => describeOperation(operation, locale));
       return (
         <>
-          <p className={s.displayLine}>Start {activity.start} <span aria-hidden="true">→</span> Target {activity.target}</p>
+          <p className={s.displayLine}>{copy.startLabel}{activity.start} <span aria-hidden="true">→</span> {copy.targetLabel}{activity.target}</p>
           <fieldset className={s.choices}>
-            <legend>Instruction order</legend>
+            <legend>{copy.instructionOrder}</legend>
             <div>
-              {[`${a}, then ${b.toLowerCase()}`, `${b}, then ${a.toLowerCase()}`].map((label, i) => (
+              {[`${a}${copy.thenJoin}${b.toLowerCase()}`, `${b}${copy.thenJoin}${a.toLowerCase()}`].map((label, i) => (
                 <label key={label}><input type="radio" name="order" required value={i} />{label}</label>
               ))}
             </div>
@@ -106,18 +110,19 @@ function ActivityControls({ activity }: { activity: Activity }) {
     case "create":
       return (
         <>
-          <p><strong>Test apples</strong> · {activity.testApples.join(", ")}</p>
-          <Choices legend="Examples in your basket" name="example" options={activity.examples.map(e => e.label)} multiple />
-          <p className={s.note}>This demonstration follows a fixed colour rule. It does not train an AI model.</p>
+          <p><strong>{copy.testApples}</strong> · {activity.testApples.join(", ")}</p>
+          <Choices legend={copy.examplesInBasket} name="example" options={activity.examples.map(e => e.label)} multiple />
+          <p className={s.note}>{copy.fixedRuleNote}</p>
         </>
       );
   }
 }
 
-export default function ActivityExperiment({ activity, hintPolicy = "always", onResult }: { activity: Activity; hintPolicy?: "always" | "on-request" | "off"; onResult?: (correct: boolean) => void }) {
+export default function ActivityExperiment({ activity, hintPolicy = "always", locale = "en", onResult }: { activity: Activity; hintPolicy?: "always" | "on-request" | "off"; locale?: Locale; onResult?: (correct: boolean) => void }) {
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [hintsShown, setHintsShown] = useState(0);
   const [attemptedOnce, setAttemptedOnce] = useState(false);
+  const copy = t(locale);
   const hints = activity.hints;
   const nextHint = hintsShown < hints.length ? hints[hintsShown] : null;
   const hintButtonVisible = hintPolicy === "always" || (hintPolicy === "on-request" && attemptedOnce);
@@ -129,16 +134,16 @@ export default function ActivityExperiment({ activity, hintPolicy = "always", on
     let result: Feedback | null = null;
     switch (activity.id) {
       case "discover":
-        result = checkShape(activity, String(form.get("answer")));
+        result = checkShape(activity, String(form.get("answer")), locale);
         break;
       case "explore":
-        result = checkNumber(activity, Number(form.get("answer")), Number(form.get("step")));
+        result = checkNumber(activity, Number(form.get("answer")), Number(form.get("step")), locale);
         break;
       case "build":
-        result = runSequence(activity, form.get("order") === "0" ? 0 : 1);
+        result = runSequence(activity, form.get("order") === "0" ? 0 : 1, locale);
         break;
       case "create":
-        result = testExamples(activity, form.getAll("example").map(String));
+        result = testExamples(activity, form.getAll("example").map(String), locale);
         break;
     }
     setFeedback(result);
@@ -147,22 +152,22 @@ export default function ActivityExperiment({ activity, hintPolicy = "always", on
 
   return (
     <form className={s.experiment} aria-describedby={`${activity.id}-instruction`} onSubmit={submit} onReset={() => { setFeedback(null); setHintsShown(0); setAttemptedOnce(false); }} onChange={() => setFeedback(null)}>
-      <Representation activity={activity} />
-      <ActivityControls activity={activity} />
+      <Representation activity={activity} locale={locale} />
+      <ActivityControls activity={activity} locale={locale} />
       <div className={s.actions}>
         <button className={s.button} type="submit">
-          {activity.id === "build" ? "Run machine" : activity.id === "create" ? "Test basket" : "Check answer"}
+          {activity.id === "build" ? copy.runMachine : activity.id === "create" ? copy.testBasket : copy.checkAnswer}
         </button>
-        <button className={s.reset} type="reset">Start again</button>
+        <button className={s.reset} type="reset">{copy.startAgain}</button>
       </div>
       <p className={s.feedback} role="status" aria-atomic="true">
-        {feedback && <><strong>{feedback.correct ? "You found it! " : "Try this. "}</strong>{feedback.message}</>}
+        {feedback && <><strong>{feedback.correct ? copy.foundIt : copy.tryThis}</strong>{feedback.message}</>}
       </p>
       <div className={s.hints}>
         {hintsShown > 0 && (
           <ol className={s.hintList}>
             {hints.slice(0, hintsShown).map((hint, i) => (
-              <li key={i}><span className={s.hintLabel}>Hint {i + 1}</span> {hint}</li>
+              <li key={i}><span className={s.hintLabel}>{copy.hintLabel(i + 1)}</span> {hint}</li>
             ))}
           </ol>
         )}
@@ -172,7 +177,7 @@ export default function ActivityExperiment({ activity, hintPolicy = "always", on
             className={s.hintButton}
             onClick={() => setHintsShown((n) => n + 1)}
           >
-            {hintsShown === 0 ? "Need a hint?" : `Show hint ${hintsShown + 1}`}
+            {hintsShown === 0 ? copy.needHint : copy.showHint(hintsShown + 1)}
           </button>
         )}
       </div>

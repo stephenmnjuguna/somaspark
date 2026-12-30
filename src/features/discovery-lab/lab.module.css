@@ -200,3 +200,6 @@
 
 .sessionLine { margin-top: .75rem; font-size: .9rem; }
 .talkAbout { margin-top: .5rem; font-weight: 650; }
+
+.playerControls { display: flex; flex-wrap: wrap; gap: .6rem; }
+.langToggle { display: inline-flex; align-items: center; min-height: 44px; margin-top: .75rem; padding-inline: .9rem; border: 1px solid var(--line); border-radius: 2rem; background: #fffdf7; font-weight: 650; cursor: pointer; }
