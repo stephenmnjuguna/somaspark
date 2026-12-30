@@ -241,6 +241,17 @@ export default function DiscoveryLabPlayer({ activities, guardrails }: { activit
               {shown.talkAbout && <p className={s.talkAbout}>{shown.talkAbout}</p>}
               {shown.media && <MediaSlot slot={shown.media} mediaEnabled={profile?.mediaEnabled ?? true} />}
               <details><summary>Try it away from the screen</summary><p>{shown.extension}</p></details>
+              {shown.caregiverNote && (
+                <details className={s.caregiverNote}>
+                  <summary>For grown-ups: what the tricky answers mean</summary>
+                  <ul>
+                    {shown.caregiverNote.watchFor.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                  <p>{shown.caregiverNote.tryThis}</p>
+                </details>
+              )}
             </div>
             <ActivityExperiment key={shown.id} activity={shown} hintPolicy={profile?.hintPolicy} onResult={(correct) => recordResult(shown.id, correct)} />
           </div>

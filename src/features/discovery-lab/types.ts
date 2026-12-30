@@ -32,6 +32,7 @@ type ActivityContent = {
   extension: string;
   hints: HintLadder;
   narrative?: NarrativeBrief;
+  caregiverNote?: { watchFor: readonly string[]; tryThis: string };
   talkAbout?: string;
   media?: MediaSlot;
 };

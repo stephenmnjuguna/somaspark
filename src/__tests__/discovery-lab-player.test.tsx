@@ -312,3 +312,39 @@ describe("DiscoveryLabPlayer session checkpoints", () => {
     expect(window.sessionStorage.length).toBe(0);
   });
 });
+
+describe("DiscoveryLabPlayer caregiver notes", () => {
+  afterEach(() => {
+    window.history.pushState({}, "", "/");
+  });
+
+  it("renders the discover note closed by default and opens it on click", async () => {
+    const user = userEvent.setup();
+    render(<DiscoveryLabPlayer activities={activities} />);
+
+    await user.click(screen.getByRole("tab", { name: /Shape trail/i }));
+    const summary = screen.getByText("For grown-ups: what the tricky answers mean");
+    const details = summary.closest("details")!;
+    expect(details.open).toBe(false);
+
+    await user.click(summary);
+    expect(details.open).toBe(true);
+    expect(details).toHaveTextContent(/finished list/i);
+    expect(details).toHaveTextContent(/second shape of the pair/i);
+  });
+
+  it("renders a note on explore and create too", async () => {
+    const user = userEvent.setup();
+    render(<DiscoveryLabPlayer activities={activities} />);
+
+    await user.click(screen.getByRole("tab", { name: /Number steps/i }));
+    const exploreNote = screen.getByText("For grown-ups: what the tricky answers mean").closest("details")!;
+    expect(exploreNote.open).toBe(false);
+    expect(exploreNote).toHaveTextContent(/count the steps from one to the next/i);
+
+    await user.click(screen.getByRole("tab", { name: /Apple sorter/i }));
+    const createNote = screen.getByText("For grown-ups: what the tricky answers mean").closest("details")!;
+    expect(createNote.open).toBe(false);
+    expect(createNote).toHaveTextContent(/no example for/i);
+  });
+});

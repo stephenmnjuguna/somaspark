@@ -21,6 +21,14 @@ export const activities = [
       context: "Shapes on a path repeat in the same order, like footsteps in the sand.",
     },
     talkAbout: "Talk about it: find three things in the room that repeat in a pattern.",
+    caregiverNote: {
+      watchFor: [
+        "Picking Square: reading the four shapes as a finished list, not a repeating pair.",
+        "Picking Triangle: choosing the second shape of the pair instead of the first.",
+      ],
+      tryThis:
+        "Trace the first two shapes together, then the next two, and ask which shape begins each pair.",
+    },
     media: {
       id: "discover-poster",
       kind: "poster",
@@ -54,6 +62,12 @@ export const activities = [
       goal: "Find the jump that each number makes, then predict the next one.",
       context: "Number trails hide a steady step, like a frog hopping the same distance each time.",
     },
+    caregiverNote: {
+      watchFor: [
+        "Confusing the jump between numbers with counting the numbers themselves.",
+      ],
+      tryThis: "Point to each neighbour pair and count the steps from one to the next.",
+    },
   },
   {
     id: "build",
@@ -74,6 +88,12 @@ export const activities = [
       mission: "Program a number machine.",
       goal: "Choose the instruction order that reaches the target.",
       context: "A machine reads two instructions in order, and the second one always uses the first one's result.",
+    },
+    caregiverNote: {
+      watchFor: [
+        "Believing the order of the two instructions does not change the result.",
+      ],
+      tryThis: "Swap the two instruction slips and compare the results.",
     },
   },
   {
@@ -99,6 +119,12 @@ export const activities = [
       mission: "Train a simple sorting rule.",
       goal: "Choose examples that let the rule recognise every test apple.",
       context: "A rule learns only from the examples you give it, so the examples you pick decide what it can recognise.",
+    },
+    caregiverNote: {
+      watchFor: [
+        "Believing more examples always make the rule better, even repeats of one colour.",
+      ],
+      tryThis: "Ask which test colours the basket has no example for.",
     },
   },
 ] as const satisfies readonly Activity[];
